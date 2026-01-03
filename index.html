@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diablo Clicker</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html { font-size: 18px; }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; font-family: 'Cinzel', serif; background: radial-gradient(ellipse at center, #1a0a0a 0%, #0d0505 50%, #000 100%); overflow: hidden; user-select: none; font-size: 1rem; }
+    .flames { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: radial-gradient(ellipse at 20% 100%, rgba(255,100,0,0.15) 0%, transparent 50%), radial-gradient(ellipse at 80% 100%, rgba(255,50,0,0.15) 0%, transparent 50%), radial-gradient(ellipse at 50% 100%, rgba(255,150,0,0.1) 0%, transparent 40%); animation: flicker 3s ease-in-out infinite alternate; }
+    @keyframes flicker { 0%, 100% { opacity: 0.8; } 50% { opacity: 1; } }
+    .vignette { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.8) 100%); }
+    .ember { position: fixed; width: 4px; height: 4px; background: #ff6600; border-radius: 50%; pointer-events: none; box-shadow: 0 0 6px #ff6600, 0 0 12px #ff3300; animation: rise linear infinite; }
+    @keyframes rise { 0% { opacity: 0; transform: translateY(100vh) scale(0); } 10% { opacity: 1; } 90% { opacity: 1; } 100% { opacity: 0; transform: translateY(-20vh) scale(1); } }
+    .container { text-align: center; position: relative; z-index: 10; }
+    .rune-circle { position: absolute; width: 450px; height: 450px; top: 50%; left: 50%; transform: translate(-50%, -50%); border: 2px solid rgba(255,100,0,0.2); border-radius: 50%; animation: runeRotate 60s linear infinite; }
+    .rune-circle::before { content: '⛧ ⛤ ☠ ⚔ ☠ ⛤ ⛧ ⛤ ☠ ⚔ ☠ ⛤'; position: absolute; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: rgba(255,100,0,0.3); letter-spacing: 1.5rem; }
+    @keyframes runeRotate { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
+    .combo-container { position: absolute; top: -70px; left: 50%; transform: translateX(-50%); text-align: center; }
+    .combo { font-size: 2.8rem; font-weight: 900; opacity: 0; transition: all 0.2s ease; }
+    .combo.active { opacity: 1; animation: comboPulse 0.3s ease; }
+    .combo.x2 { color: #fff; text-shadow: 0 0 20px #fff; }
+    .combo.x3 { color: #00ff00; text-shadow: 0 0 20px #00ff00; }
+    .combo.x5 { color: #0088ff; text-shadow: 0 0 20px #0088ff; }
+    .combo.x10 { color: #ff00ff; text-shadow: 0 0 30px #ff00ff; }
+    .combo.x25 { color: #ff8800; text-shadow: 0 0 40px #ff8800; }
+    @keyframes comboPulse { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+    .combo-timer { height: 3px; background: rgba(255,255,255,0.2); border-radius: 2px; margin-top: 4px; overflow: hidden; width: 100px; margin-left: auto; margin-right: auto; }
+    .combo-timer-fill { height: 100%; background: linear-gradient(90deg, #ff6600, #ff0000); width: 100%; transition: width 0.1s linear; }
+    .counter-btn { font-family: 'Cinzel', serif; font-size: 5rem; font-weight: 900; color: #fff; text-shadow: 0 0 10px #ff6600, 0 0 20px #ff3300, 0 0 40px #ff0000; background: linear-gradient(180deg, #2a1a1a 0%, #1a0a0a 50%, #0a0505 100%); border: 3px solid; border-image: linear-gradient(180deg, #ff6600, #8b0000, #330000) 1; padding: 1.5rem 3rem; cursor: pointer; position: relative; transition: all 0.3s ease; clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%); min-width: 300px; }
+    .counter-btn::before { content: ''; position: absolute; inset: -3px; background: linear-gradient(45deg, #ff6600, #ff0000, #8b0000, #ff0000, #ff6600); background-size: 400% 400%; animation: borderGlow 3s ease infinite; clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%); z-index: -1; opacity: 0.5; }
+    @keyframes borderGlow { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    .counter-btn:hover { transform: scale(1.05); }
+    .counter-btn:active { transform: scale(0.98); }
+    .counter-btn.epic { animation: epicPulse 0.4s ease; }
+    @keyframes epicPulse { 0% { transform: scale(1); filter: brightness(1); } 50% { transform: scale(1.15); filter: brightness(2); } 100% { transform: scale(1); filter: brightness(1); } }
+    .title { font-size: 1.4rem; color: #8b4513; text-transform: uppercase; letter-spacing: 0.2rem; margin-bottom: 1rem; }
+    .milestone { margin-top: 1rem; font-size: 1.4rem; color: #ffd700; text-transform: uppercase; letter-spacing: 0.15rem; opacity: 0; transform: translateY(20px) scale(0.8); transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55); text-shadow: 0 0 10px #ffd700; min-height: 1.4rem; }
+    .milestone.show { opacity: 1; transform: translateY(0) scale(1); }
+    .legendary-beam { position: fixed; width: 80px; height: 100vh; top: 0; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, transparent 0%, rgba(255,165,0,0.3) 40%, rgba(255,165,0,0.8) 50%, rgba(255,165,0,0.3) 60%, transparent 100%); opacity: 0; pointer-events: none; }
+    .legendary-beam.active { animation: beamDrop 1s ease-out forwards; }
+    @keyframes beamDrop { 0% { opacity: 1; transform: translateX(-50%) scaleY(0); } 30% { transform: translateX(-50%) scaleY(1); } 100% { opacity: 0; } }
+    .fire-particle { position: fixed; pointer-events: none; font-size: 1.5rem; animation: fireFloat 1.2s ease-out forwards; }
+    @keyframes fireFloat { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-150px) scale(0) rotate(360deg); } }
+    .shake { animation: shake 0.3s ease; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .lightning { position: fixed; inset: 0; background: rgba(255,200,100,0.3); pointer-events: none; opacity: 0; }
+    .lightning.flash { animation: lightningFlash 0.2s ease; }
+    @keyframes lightningFlash { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+    .boss-container { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); text-align: center; display: none; z-index: 100; }
+    .boss-container.active { display: block; animation: bossAppear 0.5s ease; }
+    @keyframes bossAppear { 0% { transform: translateX(-50%) scale(0); } 100% { transform: translateX(-50%) scale(1); } }
+    .boss-name { font-size: 1.8rem; color: #ff0000; text-shadow: 0 0 15px #ff0000; margin-bottom: 0.3rem; }
+    .boss-sprite { font-size: 5rem; animation: bossFloat 2s ease-in-out infinite; }
+    @keyframes bossFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    .boss-health-bar { width: 320px; height: 22px; background: #1a0a0a; border: 2px solid #8b0000; border-radius: 8px; overflow: hidden; margin-top: 0.3rem; }
+    .boss-health-fill { height: 100%; background: linear-gradient(90deg, #8b0000, #ff0000); transition: width 0.2s ease; }
+    .boss-health-text { font-size: 1.1rem; color: #ff6666; margin-top: 0.2rem; }
+    .boss-timer { font-size: 1.2rem; color: #ffd700; margin-top: 0.2rem; }
+    .skills-bar { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); display: flex; gap: 0.8rem; }
+    .skill { width: 70px; height: 70px; background: linear-gradient(180deg, #2a1a1a, #0a0505); border: 2px solid #8b4513; border-radius: 8px; cursor: pointer; position: relative; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; transition: all 0.2s ease; }
+    .skill:hover:not(.on-cooldown) { transform: scale(1.1); border-color: #ffd700; }
+    .skill.on-cooldown { opacity: 0.5; cursor: not-allowed; }
+    .skill-cooldown { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: #fff; border-radius: 6px; }
+    .skill-key { position: absolute; bottom: -18px; font-size: 0.8rem; color: #8b4513; }
+    .loot { position: fixed; font-size: 2rem; pointer-events: none; animation: lootDrop 1.5s ease-out forwards; z-index: 100; }
+    .loot-text { position: absolute; top: -24px; left: 50%; transform: translateX(-50%); font-size: 1rem; white-space: nowrap; text-shadow: 0 0 8px currentColor; }
+    .loot.common .loot-text { color: #fff; }
+    .loot.magic .loot-text { color: #6688ff; }
+    .loot.rare .loot-text { color: #ffff00; }
+    .loot.legendary .loot-text { color: #ff8800; }
+    .loot.ancient .loot-text { color: #00ffcc; }
+    @keyframes lootDrop { 0% { opacity: 0; transform: translateY(-40px) scale(0); } 20% { opacity: 1; transform: translateY(0) scale(1.1); } 30% { transform: translateY(0) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(15px); } }
+    .damage { position: fixed; pointer-events: none; font-weight: 900; animation: damageFloat 0.8s ease-out forwards; }
+    .damage.normal { font-size: 1.4rem; color: #fff; }
+    .damage.crit { font-size: 2rem; color: #ffff00; text-shadow: 0 0 8px #ff8800; }
+    .damage.mega { font-size: 2.8rem; color: #ff0000; text-shadow: 0 0 15px #ff0000; }
+    @keyframes damageFloat { 0% { opacity: 1; transform: translateY(0) scale(1); } 100% { opacity: 0; transform: translateY(-80px) scale(0.5); } }
+    .stats { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); display: flex; gap: 2rem; font-size: 1rem; color: #8b4513; text-transform: uppercase; }
+    .stat { text-align: center; }
+    .stat-value { font-size: 1.5rem; color: #cd853f; }
+    .crit-overlay { position: fixed; inset: 0; pointer-events: none; border: 6px solid transparent; }
+    .crit-overlay.active { animation: critFlash 0.3s ease; }
+    @keyframes critFlash { 0%, 100% { border-color: transparent; } 50% { border-color: #ff0000; } }
+    .save-indicator { position: fixed; top: 0.8rem; right: 0.8rem; color: #4a4a4a; font-size: 1rem; opacity: 0; transition: opacity 0.3s; }
+    .save-indicator.show { opacity: 1; color: #00ff00; }
+    .total-souls { position: fixed; top: 0.8rem; left: 0.8rem; text-align: left; }
+    .total-label { font-size: 1rem; color: #8b4513; text-transform: uppercase; }
+    .total-value { font-size: 1.8rem; color: #ffd700; }
+    .nuke-overlay { position: fixed; inset: 0; background: radial-gradient(circle at center, #fff, #ff6600, #ff0000, transparent); pointer-events: none; opacity: 0; }
+    .nuke-overlay.active { animation: nukeBlast 0.8s ease-out forwards; }
+    @keyframes nukeBlast { 0% { opacity: 1; transform: scale(0); } 50% { opacity: 0.8; } 100% { opacity: 0; transform: scale(3); } }
+    .top-bar { position: fixed; top: 0.8rem; right: 80px; display: flex; gap: 0.8rem; }
+    .top-btn { background: linear-gradient(180deg, #2a1a1a, #0a0505); border: 2px solid #8b4513; border-radius: 8px; padding: 0.8rem 1.4rem; cursor: pointer; color: #ffd700; font-family: 'Cinzel', serif; font-size: 1.6rem; transition: all 0.2s ease; }
+    .top-btn:hover { border-color: #ffd700; transform: scale(1.05); }
+    .panel { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(180deg, #1a0a0a, #0a0505); border: 3px solid #8b4513; border-radius: 10px; padding: 1.5rem; width: 450px; max-height: 80vh; overflow-y: auto; display: none; z-index: 200; }
+    .panel.active { display: block; animation: panelAppear 0.3s ease; }
+    @keyframes panelAppear { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+    .panel-title { font-size: 1.6rem; color: #ffd700; text-align: center; margin-bottom: 1rem; }
+    .panel-close { position: absolute; top: 0.5rem; right: 0.5rem; background: none; border: none; color: #8b4513; font-size: 1.6rem; cursor: pointer; }
+    .panel-close:hover { color: #ff0000; }
+    .shop-item, .quest-item, .gear-item { background: rgba(255,255,255,0.05); border: 1px solid #4a3a2a; border-radius: 6px; padding: 0.8rem; margin-bottom: 0.6rem; display: flex; justify-content: space-between; align-items: center; transition: all 0.2s ease; }
+    .shop-item:hover, .quest-item:hover, .gear-item:hover { border-color: #8b4513; background: rgba(255,255,255,0.08); }
+    .item-info { flex: 1; }
+    .item-name { color: #ffd700; font-size: 1.1rem; }
+    .item-desc { color: #8b8b8b; font-size: 0.95rem; margin-top: 0.2rem; }
+    .item-owned { color: #00ff00; font-size: 0.95rem; }
+    .item-btn { background: linear-gradient(180deg, #4a3a1a, #2a1a0a); border: 1px solid #8b4513; border-radius: 4px; padding: 0.4rem 0.8rem; cursor: pointer; color: #ffd700; font-family: 'Cinzel', serif; font-size: 1rem; transition: all 0.2s ease; }
+    .item-btn:hover:not(:disabled) { border-color: #ffd700; }
+    .item-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .achievement { background: rgba(255,255,255,0.03); border: 1px solid #3a2a1a; border-radius: 6px; padding: 0.8rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.8rem; opacity: 0.5; }
+    .achievement.unlocked { opacity: 1; border-color: #ffd700; background: rgba(255,215,0,0.05); }
+    .achievement-icon { font-size: 2rem; }
+    .achievement-name { color: #ffd700; font-size: 1.1rem; }
+    .achievement-desc { color: #8b8b8b; font-size: 0.95rem; }
+    .achievement-reward { color: #00ff00; font-size: 0.95rem; }
+    .prestige-btn { position: fixed; bottom: 160px; right: 0.8rem; background: linear-gradient(180deg, #4a1a4a, #2a0a2a); border: 2px solid #8b008b; border-radius: 6px; padding: 0.6rem 1rem; cursor: pointer; color: #ff00ff; font-family: 'Cinzel', serif; font-size: 1rem; display: none; }
+    .prestige-btn.available { display: block; animation: prestigePulse 2s ease-in-out infinite; }
+    @keyframes prestigePulse { 0%, 100% { box-shadow: 0 0 5px rgba(255,0,255,0.3); } 50% { box-shadow: 0 0 15px rgba(255,0,255,0.6); } }
+    .prestige-info { position: fixed; bottom: 200px; right: 0.8rem; text-align: right; font-size: 0.95rem; }
+    .prestige-label { color: #8b008b; }
+    .prestige-value { color: #ff00ff; font-size: 1.3rem; }
+    .auto-indicator { position: fixed; top: 55px; left: 0.8rem; font-size: 1rem; color: #00ff00; }
+    .boss-defeated { animation: bossDefeat 1s ease forwards; }
+    @keyframes bossDefeat { 0% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5) rotate(10deg); } 100% { transform: scale(0) rotate(360deg); opacity: 0; } }
+    .overlay-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; z-index: 150; }
+    .overlay-bg.active { display: block; }
+    .daily-reward { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(180deg, #1a0a0a, #0a0505); border: 3px solid #ffd700; border-radius: 12px; padding: 2rem; text-align: center; display: none; z-index: 300; }
+    .daily-reward.active { display: block; animation: panelAppear 0.5s ease; }
+    .daily-title { font-size: 1.5rem; color: #ffd700; margin-bottom: 1rem; }
+    .daily-icon { font-size: 4rem; margin-bottom: 1rem; animation: bounce 1s ease infinite; }
+    @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .daily-amount { font-size: 1.2rem; color: #00ff00; margin-bottom: 1rem; }
+    .daily-claim { background: linear-gradient(180deg, #4a3a1a, #2a1a0a); border: 2px solid #ffd700; border-radius: 8px; padding: 0.8rem 2rem; cursor: pointer; color: #ffd700; font-family: 'Cinzel', serif; font-size: 1rem; }
+    .offline-reward { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: linear-gradient(180deg, #1a0a0a, #0a0505); border: 3px solid #00ffcc; border-radius: 12px; padding: 2rem; text-align: center; display: none; z-index: 300; }
+    .offline-reward.active { display: block; animation: panelAppear 0.5s ease; }
+    .rift-container { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #0a0a1a, #05050d); border: 3px solid #8800ff; border-radius: 12px; padding: 1.2rem; text-align: center; display: none; z-index: 100; width: 340px; pointer-events: none; }
+    .rift-container.active { display: block; animation: bossAppear 0.3s ease; }
+    .rift-title { font-size: 1.6rem; color: #8800ff; text-shadow: 0 0 15px #8800ff; margin-bottom: 0.5rem; }
+    .rift-level { font-size: 1.3rem; color: #cc88ff; margin-bottom: 0.5rem; }
+    .rift-timer { font-size: 2.5rem; color: #ff00ff; margin: 1rem 0; }
+    .rift-progress { width: 100%; height: 24px; background: #1a0a1a; border: 2px solid #8800ff; border-radius: 10px; overflow: hidden; margin-bottom: 0.5rem; }
+    .rift-progress-fill { height: 100%; background: linear-gradient(90deg, #8800ff, #ff00ff); transition: width 0.3s ease; }
+    .rift-kills { font-size: 1.2rem; color: #cc88ff; }
+    .gear-slot { display: flex; align-items: center; gap: 0.6rem; }
+    .gear-icon { font-size: 2rem; }
+    .gear-stats { font-size: 1rem; color: #00ff00; }
+    .gear-rarity-common { border-color: #888; }
+    .gear-rarity-magic { border-color: #6688ff; }
+    .gear-rarity-rare { border-color: #ffff00; }
+    .gear-rarity-legendary { border-color: #ff8800; box-shadow: 0 0 10px rgba(255,136,0,0.3); }
+    .gear-rarity-ancient { border-color: #00ffcc; box-shadow: 0 0 10px rgba(0,255,204,0.3); }
+    .quest-progress { width: 100%; height: 6px; background: #1a0a0a; border-radius: 3px; margin-top: 0.3rem; overflow: hidden; }
+    .quest-progress-fill { height: 100%; background: linear-gradient(90deg, #ffd700, #ff8800); transition: width 0.3s ease; }
+    .streak-display { position: fixed; top: 80px; left: 0.8rem; font-size: 1.1rem; color: #ff8800; }
+    .element-indicator { position: fixed; top: 140px; left: 0.8rem; font-size: 1.2rem; }
+    .element-fire { color: #ff4400; text-shadow: 0 0 8px #ff4400; }
+    .element-ice { color: #00ccff; text-shadow: 0 0 8px #00ccff; }
+    .element-lightning { color: #ffff00; text-shadow: 0 0 8px #ffff00; }
+    .element-poison { color: #00ff44; text-shadow: 0 0 8px #00ff44; }
+    .dot-indicator { position: fixed; font-size: 1rem; animation: dotFloat 1s ease-out forwards; pointer-events: none; }
+    @keyframes dotFloat { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-30px); } }
+    .set-bonus { color: #00ff00; font-size: 0.95rem; margin-top: 0.2rem; }
+    .gem-slot { display: inline-block; width: 24px; height: 24px; background: #1a0a0a; border: 1px solid #4a3a2a; border-radius: 50%; margin-left: 0.3rem; cursor: pointer; font-size: 1rem; text-align: center; line-height: 22px; }
+    .gem-slot:hover { border-color: #ffd700; }
+    .gem-panel { max-height: 150px; overflow-y: auto; margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid #3a2a1a; }
+    .paragon-display { position: fixed; top: 175px; left: 0.8rem; font-size: 1.1rem; color: #ff00ff; }
+    .minion { position: fixed; font-size: 2rem; animation: minionFloat 3s ease-in-out infinite; pointer-events: none; filter: drop-shadow(0 0 10px currentColor); }
+    @keyframes minionFloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-15px) rotate(5deg); } }
+    .minion-attack { position: fixed; width: 4px; background: linear-gradient(90deg, transparent, currentColor, transparent); height: 2px; pointer-events: none; animation: minionShoot 0.3s linear forwards; }
+    @keyframes minionShoot { 0% { opacity: 1; } 100% { opacity: 0; transform: translateX(200px); } }
+    .burn-effect { position: fixed; font-size: 1rem; animation: burnTick 0.5s ease-out forwards; pointer-events: none; color: #ff4400; }
+    .freeze-overlay { position: fixed; inset: 0; background: rgba(0,200,255,0.1); pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+    .freeze-overlay.active { opacity: 1; }
+    .poison-cloud { position: fixed; width: 100px; height: 100px; border-radius: 50%; background: radial-gradient(circle, rgba(0,255,68,0.3), transparent); pointer-events: none; animation: poisonPulse 2s ease-in-out infinite; }
+    @keyframes poisonPulse { 0%, 100% { transform: scale(1); opacity: 0.5; } 50% { transform: scale(1.2); opacity: 0.8; } }
+    @keyframes burnTick { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.5) translateY(-20px); } }
+    .world-tier { position: fixed; top: 0.8rem; left: 50%; transform: translateX(-50%); background: linear-gradient(180deg, #2a1a1a, #0a0505); border: 2px solid #8b4513; border-radius: 8px; padding: 0.6rem 1.2rem; cursor: pointer; font-size: 1.3rem; color: #ffd700; transition: all 0.2s ease; }
+    .world-tier:hover { border-color: #ffd700; transform: translateX(-50%) scale(1.05); }
+    .world-tier.t1 { border-color: #888; color: #888; }
+    .world-tier.t2 { border-color: #00ff00; color: #00ff00; }
+    .world-tier.t3 { border-color: #0088ff; color: #0088ff; }
+    .world-tier.t4 { border-color: #ff00ff; color: #ff00ff; }
+    .world-tier.t5 { border-color: #ff8800; color: #ff8800; text-shadow: 0 0 10px #ff8800; }
+    .power-item { background: rgba(255,136,0,0.1); border: 1px solid #ff8800; border-radius: 6px; padding: 0.6rem; margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.6rem; }
+    .power-item.inactive { opacity: 0.5; border-color: #4a3a2a; background: rgba(255,255,255,0.02); }
+    .power-icon { font-size: 1.5rem; }
+    .power-info { flex: 1; }
+    .power-name { color: #ff8800; font-size: 1.1rem; }
+    .power-desc { color: #8b8b8b; font-size: 0.95rem; }
+    .power-active { color: #00ff00; font-size: 0.95rem; margin-top: 0.1rem; }
+    .rune-selector { display: flex; gap: 0.3rem; margin-top: 0.3rem; }
+    .rune-option { width: 36px; height: 36px; background: #1a0a0a; border: 2px solid #4a3a2a; border-radius: 4px; cursor: pointer; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease; }
+    .rune-option:hover { border-color: #8b4513; }
+    .rune-option.selected { border-color: #ffd700; background: rgba(255,215,0,0.1); }
+    .enchant-btn { background: linear-gradient(180deg, #4a1a4a, #2a0a2a); border: 1px solid #8b008b; color: #ff00ff; padding: 0.4rem 0.7rem; border-radius: 4px; cursor: pointer; font-size: 1rem; margin-left: 0.3rem; }
+    .enchant-btn:hover { border-color: #ff00ff; }
+    .enchant-result { animation: enchantGlow 0.5s ease; }
+    @keyframes enchantGlow { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(2); } }
+    .tier-bonus { font-size: 0.9rem; color: #888; margin-left: 0.3rem; }
+  </style>
+</head>
+<body>
+  <div class="flames"></div>
+  <div class="vignette"></div>
+  <div class="lightning" id="lightning"></div>
+  <div class="legendary-beam" id="beam"></div>
+  <div class="crit-overlay" id="critOverlay"></div>
+  <div class="nuke-overlay" id="nukeOverlay"></div>
+  <div class="overlay-bg" id="overlayBg"></div>
+
+  <div class="freeze-overlay" id="freezeOverlay"></div>
+
+  <div class="total-souls">
+    <div class="total-label">Souls</div>
+    <div class="total-value" id="totalSouls">0</div>
+  </div>
+  <div class="auto-indicator" id="autoIndicator"></div>
+  <div class="streak-display" id="streakDisplay"></div>
+  <div class="element-indicator" id="elementIndicator"></div>
+  <div class="paragon-display" id="paragonDisplay"></div>
+
+  <div class="prestige-info">
+    <div class="prestige-label">Prestige</div>
+    <div class="prestige-value" id="prestigeLevel">0</div>
+  </div>
+  <button class="prestige-btn" id="prestigeBtn">⚡ PRESTIGE</button>
+
+  <div class="save-indicator" id="saveIndicator">✓ Saved</div>
+
+  <button class="world-tier t1" id="worldTier">⚔️ Tier I</button>
+
+  <div class="top-bar">
+    <button class="top-btn" id="questsToggle">📜</button>
+    <button class="top-btn" id="gearToggle">⚔️</button>
+    <button class="top-btn" id="powersToggle">🔮</button>
+    <button class="top-btn" id="minionsToggle">🐉</button>
+    <button class="top-btn" id="achievementsToggle">🏆</button>
+    <button class="top-btn" id="shopToggle">🛒</button>
+  </div>
+
+  <div class="boss-container" id="bossContainer">
+    <div class="boss-name" id="bossName">DIABLO</div>
+    <div class="boss-sprite" id="bossSprite">👹</div>
+    <div class="boss-health-bar"><div class="boss-health-fill" id="bossHealth"></div></div>
+    <div class="boss-health-text" id="bossHealthText">1000 / 1000</div>
+    <div class="boss-timer" id="bossTimer">⏱️ 30s</div>
+  </div>
+
+  <div class="panel" id="shopPanel">
+    <button class="panel-close" id="shopClose">×</button>
+    <h2 class="panel-title">🛒 Soul Shop</h2>
+    <div id="shopItems"></div>
+  </div>
+
+  <div class="panel" id="achievementsPanel">
+    <button class="panel-close" id="achievementsClose">×</button>
+    <h2 class="panel-title">🏆 Achievements</h2>
+    <div id="achievementsList"></div>
+  </div>
+
+  <div class="panel" id="gearPanel">
+    <button class="panel-close" id="gearClose">×</button>
+    <h2 class="panel-title">⚔️ Equipment</h2>
+    <div id="gearList"></div>
+  </div>
+
+  <div class="panel" id="questsPanel">
+    <button class="panel-close" id="questsClose">×</button>
+    <h2 class="panel-title">📜 Quests</h2>
+    <div id="questsList"></div>
+  </div>
+
+  <div class="panel" id="minionsPanel">
+    <button class="panel-close" id="minionsClose">×</button>
+    <h2 class="panel-title">🐉 Minions</h2>
+    <div id="minionsList"></div>
+  </div>
+
+  <div class="panel" id="powersPanel">
+    <button class="panel-close" id="powersClose">×</button>
+    <h2 class="panel-title">🔮 Legendary Powers</h2>
+    <div id="powersList"></div>
+    <h3 style="color:#ffd700;font-size:0.9rem;margin:0.8rem 0 0.5rem">⚡ Skill Runes</h3>
+    <div id="runesList"></div>
+  </div>
+
+  <div class="daily-reward" id="dailyReward">
+    <div class="daily-title">🎁 Daily Reward!</div>
+    <div class="daily-icon">💰</div>
+    <div class="daily-amount" id="dailyAmount">+1,000 Souls</div>
+    <button class="daily-claim" id="dailyClaim">CLAIM</button>
+  </div>
+
+  <div class="offline-reward" id="offlineReward">
+    <div class="daily-title" style="color:#00ffcc">⏰ Welcome Back!</div>
+    <div class="daily-icon">💤</div>
+    <div class="daily-amount" id="offlineAmount">+0 Souls</div>
+    <button class="daily-claim" style="border-color:#00ffcc;color:#00ffcc" id="offlineClaim">COLLECT</button>
+  </div>
+
+  <div class="rift-container" id="riftContainer">
+    <div class="rift-title">⚡ NEPHALEM RIFT</div>
+    <div class="rift-level" id="riftLevel">Level 1</div>
+    <div class="rift-timer" id="riftTimer">60</div>
+    <div class="rift-progress"><div class="rift-progress-fill" id="riftProgress"></div></div>
+    <div class="rift-kills" id="riftKills">0 / 50 kills</div>
+  </div>
+
+  <div class="container">
+    <div class="rune-circle"></div>
+    <div class="combo-container">
+      <div class="combo" id="combo">x1</div>
+      <div class="combo-timer"><div class="combo-timer-fill" id="comboTimer"></div></div>
+    </div>
+    <h1 class="title">Souls Collected</h1>
+    <button class="counter-btn" id="counter">0</button>
+    <p class="milestone" id="milestone"></p>
+  </div>
+
+  <div class="skills-bar">
+    <div class="skill" id="skillNuke" title="Nuke">💥<span class="skill-key">[1]</span></div>
+    <div class="skill" id="skillFrenzy" title="Frenzy">🩸<span class="skill-key">[2]</span></div>
+    <div class="skill" id="skillLoot" title="Loot">💎<span class="skill-key">[3]</span></div>
+    <div class="skill" id="skillBoss" title="Boss">👹<span class="skill-key">[4]</span></div>
+    <div class="skill" id="skillRift" title="Rift">⚡<span class="skill-key">[5]</span></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="stat-value" id="dps">0</div><div>DPS</div></div>
+    <div class="stat"><div class="stat-value" id="rank">Mortal</div><div>Rank</div></div>
+    <div class="stat"><div class="stat-value" id="critChance">5%</div><div>Crit</div></div>
+    <div class="stat"><div class="stat-value" id="bossKills">0</div><div>Bosses</div></div>
+    <div class="stat"><div class="stat-value" id="riftLevel">0</div><div>Rifts</div></div>
+    <div class="stat"><div class="stat-value" id="paragonLvl">0</div><div>Paragon</div></div>
+  </div>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const btn = $('counter'), milestone = $('milestone'), beam = $('beam'), lightning = $('lightning');
+    const comboEl = $('combo'), comboTimerEl = $('comboTimer'), critOverlay = $('critOverlay');
+    const nukeOverlay = $('nukeOverlay'), saveIndicator = $('saveIndicator'), totalSoulsEl = $('totalSouls');
+    const overlayBg = $('overlayBg'), autoIndicator = $('autoIndicator'), streakDisplay = $('streakDisplay');
+    const elementIndicator = $('elementIndicator'), paragonDisplay = $('paragonDisplay'), freezeOverlay = $('freezeOverlay');
+
+    let G = {
+      souls: 0, totalSouls: 0, lifetimeSouls: 0, combo: 1, comboTimer: 0, lastClick: 0,
+      critChance: 5, critDamage: 5, frenzyActive: false,
+      skillCooldowns: { nuke: 0, frenzy: 0, loot: 0, boss: 0, rift: 0 },
+      upgrades: { autoClicker: 0, clickPower: 0, critBoost: 0, luckBoost: 0, autoDamage: 0 },
+      bossKills: 0, riftsCleared: 0, achievements: [], prestigeLevel: 0, prestigeMultiplier: 1,
+      gear: { weapon: null, armor: null, amulet: null, ring: null },
+      gearInventory: [],
+      quests: [], questProgress: {},
+      lastOnline: Date.now(), dailyStreak: 0, lastDaily: 0,
+      currentElement: 'fire', elementUnlocks: ['fire'],
+      gems: [], gemInventory: [],
+      paragonLevel: 0, paragonPoints: { damage: 0, crit: 0, luck: 0, speed: 0 },
+      minions: [], activeMinions: [],
+      burnDot: 0, poisonDot: 0, frozenUntil: 0,
+      worldTier: 1, unlockedTiers: [1],
+      legendaryPowers: [], activePowers: [],
+      skillRunes: { nuke: 0, frenzy: 0, loot: 0, boss: 0, rift: 0 },
+      enchantCount: 0,
+      frenzyMult: 10, vampiricActive: false, rampageActive: false
+    };
+
+    const elements = {
+      fire: { name: 'Fire', emoji: '🔥', color: '#ff4400', effect: 'burn', desc: 'Burns enemies over time' },
+      ice: { name: 'Ice', emoji: '❄️', color: '#00ccff', effect: 'freeze', desc: 'Slows and freezes enemies' },
+      lightning: { name: 'Lightning', emoji: '⚡', color: '#ffff00', effect: 'chain', desc: 'Chains to nearby enemies' },
+      poison: { name: 'Poison', emoji: '☠️', color: '#00ff44', effect: 'dot', desc: 'Stacking poison damage' }
+    };
+
+    const setItems = {
+      nephalem: { name: 'Nephalem\'s Might', pieces: ['weapon', 'armor'], bonus2: '+50% damage', bonus2Effect: { damage: 0.5 } },
+      tyraels: { name: 'Tyrael\'s Light', pieces: ['armor', 'amulet'], bonus2: '+25% crit chance', bonus2Effect: { crit: 25 } },
+      diablo: { name: 'Diablo\'s Terror', pieces: ['weapon', 'ring'], bonus2: '+100% fire damage', bonus2Effect: { fireDmg: 1 } },
+      malthael: { name: 'Malthael\'s Harvest', pieces: ['amulet', 'ring'], bonus2: '+50% soul gain', bonus2Effect: { soulGain: 0.5 } }
+    };
+
+    const gemTypes = [
+      { id: 'ruby', name: 'Ruby', emoji: '🔴', stat: 'damage', value: 10, rarity: 'common' },
+      { id: 'emerald', name: 'Emerald', emoji: '🟢', stat: 'crit', value: 5, rarity: 'common' },
+      { id: 'topaz', name: 'Topaz', emoji: '🟡', stat: 'luck', value: 8, rarity: 'common' },
+      { id: 'diamond', name: 'Diamond', emoji: '💎', stat: 'all', value: 5, rarity: 'rare' },
+      { id: 'amethyst', name: 'Amethyst', emoji: '💜', stat: 'soul', value: 15, rarity: 'rare' },
+      { id: 'flawless_ruby', name: 'Flawless Ruby', emoji: '❤️', stat: 'damage', value: 30, rarity: 'legendary' },
+      { id: 'primal_gem', name: 'Primal Gem', emoji: '🌟', stat: 'all', value: 20, rarity: 'ancient' }
+    ];
+
+    const minionDefs = [
+      { id: 'imp', name: 'Fire Imp', emoji: '👿', element: 'fire', dps: 5, cost: 5000, desc: 'Shoots fireballs' },
+      { id: 'skeleton', name: 'Skeleton Archer', emoji: '💀', element: 'poison', dps: 8, cost: 15000, desc: 'Poison arrows' },
+      { id: 'golem', name: 'Ice Golem', emoji: '🧊', element: 'ice', dps: 15, cost: 50000, desc: 'Freezing attacks' },
+      { id: 'dragon', name: 'Baby Dragon', emoji: '🐲', element: 'fire', dps: 30, cost: 150000, desc: 'Devastating breath' },
+      { id: 'specter', name: 'Lightning Specter', emoji: '👻', element: 'lightning', dps: 50, cost: 500000, desc: 'Chain lightning' },
+      { id: 'phoenix', name: 'Phoenix', emoji: '🦅', element: 'fire', dps: 100, cost: 2000000, desc: 'Immortal flames' }
+    ];
+
+    const worldTiers = [
+      { tier: 1, name: 'Normal', color: '#888', dmgMult: 1, rewardMult: 1, bossHealthMult: 1, unlockBosses: 0 },
+      { tier: 2, name: 'Hard', color: '#00ff00', dmgMult: 1.5, rewardMult: 2, bossHealthMult: 2, unlockBosses: 5 },
+      { tier: 3, name: 'Expert', color: '#0088ff', dmgMult: 2, rewardMult: 4, bossHealthMult: 4, unlockBosses: 15 },
+      { tier: 4, name: 'Master', color: '#ff00ff', dmgMult: 3, rewardMult: 8, bossHealthMult: 8, unlockBosses: 30 },
+      { tier: 5, name: 'Torment', color: '#ff8800', dmgMult: 5, rewardMult: 16, bossHealthMult: 16, unlockBosses: 50 }
+    ];
+
+    const legendaryPowerDefs = [
+      { id: 'fireborn', name: 'Fireborn', emoji: '🔥', desc: '+100% fire damage', effect: { fireDmg: 1 }, dropBoss: 'DIABLO' },
+      { id: 'frostborn', name: 'Frostborn', emoji: '❄️', desc: '+50% freeze duration', effect: { freezeDur: 0.5 }, dropBoss: 'BELIAL' },
+      { id: 'thundergod', name: 'Thundergod', emoji: '⚡', desc: '+2 chain lightning targets', effect: { chainTargets: 2 }, dropBoss: 'AZMODAN' },
+      { id: 'plaguebringer', name: 'Plaguebringer', emoji: '☠️', desc: '+100% poison damage', effect: { poisonDmg: 1 }, dropBoss: 'MALTHAEL' },
+      { id: 'soulharvest', name: 'Soul Harvest', emoji: '💀', desc: '+25% soul gain', effect: { soulGain: 0.25 }, dropBoss: 'SKELETON KING' },
+      { id: 'berserker', name: 'Berserker', emoji: '🩸', desc: '+50% frenzy damage', effect: { frenzyDmg: 0.5 }, dropBoss: 'BUTCHER' },
+      { id: 'executioner', name: 'Executioner', emoji: '⚔️', desc: '+25% boss damage', effect: { bossDmg: 0.25 }, dropBoss: 'UBER DIABLO' },
+      { id: 'greed', name: 'Greed', emoji: '💰', desc: '+50% loot drop rate', effect: { lootRate: 0.5 }, dropBoss: null }
+    ];
+
+    const skillRuneDefs = {
+      nuke: [
+        { id: 0, name: 'Standard', emoji: '💥', desc: 'Base nuke damage' },
+        { id: 1, name: 'Nova', emoji: '🌟', desc: '+50% area, -20% damage' },
+        { id: 2, name: 'Implosion', emoji: '🕳️', desc: '+100% damage, longer cooldown' },
+        { id: 3, name: 'Chain Reaction', emoji: '💫', desc: 'Triggers 3 smaller nukes' }
+      ],
+      frenzy: [
+        { id: 0, name: 'Standard', emoji: '🩸', desc: 'Base frenzy (10x damage)' },
+        { id: 1, name: 'Bloodbath', emoji: '❤️', desc: '+5x damage, shorter duration' },
+        { id: 2, name: 'Rampage', emoji: '😤', desc: 'Duration extends on kill' },
+        { id: 3, name: 'Vampiric', emoji: '🧛', desc: 'Heal 1% of damage dealt' }
+      ],
+      loot: [
+        { id: 0, name: 'Standard', emoji: '💎', desc: 'Base loot drops' },
+        { id: 1, name: 'Treasure', emoji: '👑', desc: '+3 drops, worse rarity' },
+        { id: 2, name: 'Quality', emoji: '✨', desc: '-3 drops, better rarity' },
+        { id: 3, name: 'Jackpot', emoji: '🎰', desc: '10% chance for 10x loot' }
+      ],
+      boss: [
+        { id: 0, name: 'Standard', emoji: '👹', desc: 'Spawn random boss' },
+        { id: 1, name: 'Challenge', emoji: '💪', desc: '+50% health, +100% reward' },
+        { id: 2, name: 'Horde', emoji: '👥', desc: 'Spawn 2 weaker bosses' },
+        { id: 3, name: 'Nemesis', emoji: '😈', desc: 'Always spawn highest unlocked' }
+      ],
+      rift: [
+        { id: 0, name: 'Standard', emoji: '⚡', desc: 'Base rift mode' },
+        { id: 1, name: 'Speed', emoji: '🏃', desc: '-30% time, +50% kills needed' },
+        { id: 2, name: 'Greater', emoji: '🌀', desc: '+50% time, +200% rewards' },
+        { id: 3, name: 'Endless', emoji: '♾️', desc: 'No timer, kills give rewards' }
+      ]
+    };
+
+    let bossState = { active: false, name: '', emoji: '', health: 0, maxHealth: 0, timer: 0, reward: 0 };
+    let riftState = { active: false, level: 1, timer: 0, kills: 0, killsNeeded: 50 };
+
+    const bosses = [
+      { name: 'SKELETON KING', emoji: '💀', health: 500, reward: 500, time: 30 },
+      { name: 'BUTCHER', emoji: '🪓', health: 1500, reward: 1500, time: 30 },
+      { name: 'BELIAL', emoji: '🐍', health: 5000, reward: 5000, time: 45 },
+      { name: 'AZMODAN', emoji: '👁️', health: 15000, reward: 15000, time: 45 },
+      { name: 'DIABLO', emoji: '👹', health: 50000, reward: 50000, time: 60 },
+      { name: 'MALTHAEL', emoji: '☠️', health: 150000, reward: 150000, time: 60 },
+      { name: 'UBER DIABLO', emoji: '😈', health: 500000, reward: 500000, time: 90 },
+    ];
+
+    const shopUpgrades = [
+      { id: 'autoClicker', name: '⚙️ Auto Clicker', desc: '+1 soul/sec', baseCost: 100, costMult: 2.5 },
+      { id: 'clickPower', name: '💪 Click Power', desc: '+1 damage', baseCost: 50, costMult: 1.8 },
+      { id: 'critBoost', name: '🎯 Crit Boost', desc: '+2% crit', baseCost: 200, costMult: 2.2 },
+      { id: 'luckBoost', name: '🍀 Luck', desc: '+5% loot', baseCost: 300, costMult: 2.5 },
+      { id: 'autoDamage', name: '⚔️ Auto Damage', desc: 'Auto hits bosses', baseCost: 500, costMult: 3 },
+    ];
+
+    const gearSlots = ['weapon', 'armor', 'amulet', 'ring'];
+    const gearTypes = [
+      { slot: 'weapon', names: ['Sword', 'Axe', 'Mace', 'Dagger'], icon: '🗡️', stat: 'damage' },
+      { slot: 'armor', names: ['Plate', 'Chain', 'Leather', 'Robe'], icon: '🛡️', stat: 'defense' },
+      { slot: 'amulet', names: ['Amulet', 'Pendant', 'Talisman', 'Charm'], icon: '📿', stat: 'crit' },
+      { slot: 'ring', names: ['Ring', 'Band', 'Loop', 'Circle'], icon: '💍', stat: 'luck' },
+    ];
+    const rarities = ['common', 'magic', 'rare', 'legendary', 'ancient'];
+    const rarityMults = { common: 1, magic: 2, rare: 4, legendary: 8, ancient: 16 };
+
+    const questDefs = [
+      { id: 'clicks_100', name: 'Clicker I', desc: 'Click 100 times', target: 100, reward: 500, type: 'clicks' },
+      { id: 'clicks_1000', name: 'Clicker II', desc: 'Click 1,000 times', target: 1000, reward: 5000, type: 'clicks' },
+      { id: 'boss_5', name: 'Boss Hunter', desc: 'Kill 5 bosses', target: 5, reward: 2000, type: 'bosses' },
+      { id: 'rift_3', name: 'Rift Walker', desc: 'Clear 3 rifts', target: 3, reward: 3000, type: 'rifts' },
+      { id: 'combo_10', name: 'Combo King', desc: 'Reach x10 combo', target: 10, reward: 1000, type: 'combo' },
+      { id: 'souls_50k', name: 'Soul Hoarder', desc: 'Collect 50K souls', target: 50000, reward: 10000, type: 'souls' },
+    ];
+
+    const achievementDefs = [
+      { id: 'first_click', name: 'First Blood', desc: 'Click once', icon: '🩸', check: () => G.lifetimeSouls >= 1, reward: 10 },
+      { id: 'souls_1k', name: 'Soul Harvester', desc: '1K souls', icon: '💀', check: () => G.lifetimeSouls >= 1000, reward: 200 },
+      { id: 'souls_100k', name: 'Soul Lord', desc: '100K souls', icon: '👑', check: () => G.lifetimeSouls >= 100000, reward: 5000 },
+      { id: 'souls_1m', name: 'Soul Emperor', desc: '1M souls', icon: '👸', check: () => G.lifetimeSouls >= 1000000, reward: 50000 },
+      { id: 'boss_1', name: 'Boss Slayer', desc: 'Kill a boss', icon: '⚔️', check: () => G.bossKills >= 1, reward: 100 },
+      { id: 'boss_25', name: 'Boss Hunter', desc: 'Kill 25 bosses', icon: '🗡️', check: () => G.bossKills >= 25, reward: 5000 },
+      { id: 'boss_100', name: 'Boss Annihilator', desc: 'Kill 100 bosses', icon: '☠️', check: () => G.bossKills >= 100, reward: 25000 },
+      { id: 'rift_1', name: 'Rift Walker', desc: 'Clear a rift', icon: '⚡', check: () => G.riftsCleared >= 1, reward: 500 },
+      { id: 'rift_10', name: 'Rift Master', desc: 'Clear 10 rifts', icon: '🌀', check: () => G.riftsCleared >= 10, reward: 5000 },
+      { id: 'prestige_1', name: 'Reborn', desc: 'Prestige once', icon: '⚡', check: () => G.prestigeLevel >= 1, reward: 0 },
+      { id: 'streak_7', name: 'Dedicated', desc: '7 day streak', icon: '🔥', check: () => G.dailyStreak >= 7, reward: 10000 },
+      { id: 'gear_legendary', name: 'Legendary Find', desc: 'Get legendary gear', icon: '🌟', check: () => G.gearInventory.some(g => g.rarity === 'legendary'), reward: 2000 },
+      { id: 'minion_1', name: 'Summoner', desc: 'Get your first minion', icon: '🐉', check: () => G.minions.length >= 1, reward: 1000 },
+      { id: 'minion_all', name: 'Legion Commander', desc: 'Own all minions', icon: '👹', check: () => G.minions.length >= minionDefs.length, reward: 100000 },
+      { id: 'element_all', name: 'Elemental Master', desc: 'Unlock all elements', icon: '🌈', check: () => G.elementUnlocks.length >= 4, reward: 10000 },
+      { id: 'paragon_1', name: 'Paragon', desc: 'Reach Paragon 1', icon: '⭐', check: () => G.paragonLevel >= 1, reward: 0 },
+      { id: 'paragon_10', name: 'Paragon X', desc: 'Reach Paragon 10', icon: '💫', check: () => G.paragonLevel >= 10, reward: 25000 },
+      { id: 'set_complete', name: 'Set Collector', desc: 'Complete a set', icon: '🎭', check: () => Object.entries(setItems).some(([k,s]) => s.pieces.every(slot => G.gear[slot]?.setId === k)), reward: 20000 },
+      { id: 'gem_socket', name: 'Jeweler', desc: 'Socket a gem', icon: '💎', check: () => gearSlots.some(s => G.gear[s]?.gem), reward: 500 },
+    ];
+
+    const milestones = { 10: '⚔️ FIRST BLOOD', 50: '💀 RAMPAGE', 100: '👹 UNSTOPPABLE', 500: '⭐ LEGENDARY', 1000: '👑 NEPHALEM' };
+    const ranks = [[0,'Mortal'],[100,'Slayer'],[1000,'Champion'],[10000,'Destroyer'],[100000,'Nephalem'],[1000000,'Eternal']];
+
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    let audioCtx;
+    function initAudio() { if (!audioCtx) audioCtx = new AudioContext(); }
+    function playSound(f, d, t='sine') {
+      initAudio();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.connect(g); g.connect(audioCtx.destination);
+      o.frequency.value = f; o.type = t;
+      g.gain.setValueAtTime(0.06, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + d);
+      o.start(); o.stop(audioCtx.currentTime + d);
+    }
+
+    function save() {
+      G.lastOnline = Date.now();
+      localStorage.setItem('diabloClicker', JSON.stringify(G));
+      saveIndicator.classList.add('show');
+      setTimeout(() => saveIndicator.classList.remove('show'), 800);
+    }
+
+    function load() {
+      const s = localStorage.getItem('diabloClicker');
+      if (s) { const d = JSON.parse(s); G = { ...G, ...d }; G.prestigeMultiplier = 1 + G.prestigeLevel * 0.5; }
+    }
+
+    setInterval(save, 30000);
+
+    function fmt(n) {
+      if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+      if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+      if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+      return Math.floor(n).toLocaleString();
+    }
+
+    function createEmber() {
+      const e = document.createElement('div');
+      e.className = 'ember'; e.style.left = Math.random()*100+'vw';
+      e.style.animationDuration = (Math.random()*5+5)+'s';
+      document.body.appendChild(e);
+      setTimeout(() => e.remove(), 10000);
+    }
+    setInterval(createEmber, 300);
+    for (let i=0;i<10;i++) createEmber();
+
+    const fireEmojis = ['🔥','💀','⚔️','☠️','👹','😈','💎','⭐','✨'];
+
+    function createParticle(x,y) {
+      const p = document.createElement('div');
+      p.className = 'fire-particle';
+      p.textContent = fireEmojis[Math.floor(Math.random()*fireEmojis.length)];
+      p.style.left = x+'px'; p.style.top = y+'px';
+      document.body.appendChild(p);
+      setTimeout(() => p.remove(), 1200);
+    }
+
+    function createDamage(x,y,amt,type='normal') {
+      const d = document.createElement('div');
+      d.className = 'damage '+type;
+      d.textContent = '+'+fmt(amt);
+      d.style.left = (x+(Math.random()-0.5)*40)+'px'; d.style.top = y+'px';
+      document.body.appendChild(d);
+      setTimeout(() => d.remove(), 800);
+    }
+
+    const lootItems = [
+      {name:'Gold',emoji:'🪙',rarity:'common',value:10},
+      {name:'Ruby',emoji:'🔴',rarity:'common',value:15},
+      {name:'Emerald',emoji:'🟢',rarity:'magic',value:50},
+      {name:'Diamond',emoji:'💎',rarity:'rare',value:200},
+      {name:'Soul Stone',emoji:'💜',rarity:'legendary',value:1000},
+      {name:'Primal Soul',emoji:'👁️',rarity:'ancient',value:5000},
+    ];
+
+    function createLoot(x,y,item) {
+      const l = document.createElement('div');
+      l.className = 'loot '+item.rarity;
+      l.innerHTML = item.emoji+'<span class="loot-text">'+item.name+' +'+item.value+'</span>';
+      l.style.left = x+'px'; l.style.top = y+'px';
+      document.body.appendChild(l);
+      addSouls(item.value);
+      setTimeout(() => l.remove(), 1500);
+    }
+
+    function maybeDropLoot(x,y) {
+      const luck = G.upgrades.luckBoost * 5 + getGearBonus('luck');
+      const roll = Math.random() * 100;
+      let item = null;
+      if (roll < 0.5 + luck*0.1) item = lootItems.find(l=>l.rarity==='ancient');
+      else if (roll < 2 + luck*0.2) item = lootItems.find(l=>l.rarity==='legendary');
+      else if (roll < 8 + luck*0.5) item = lootItems.find(l=>l.rarity==='rare');
+      else if (roll < 20 + luck) item = lootItems.find(l=>l.rarity==='magic');
+      else if (roll < 35 + luck*1.5) item = lootItems.find(l=>l.rarity==='common');
+      if (item) createLoot(x,y,item);
+      const lootRateMult = 1 + getPowerBonus('lootRate');
+      if (Math.random() < (0.02 + luck*0.005) * lootRateMult) dropGear(x,y);
+    }
+
+    function dropGear(x,y) {
+      const type = gearTypes[Math.floor(Math.random()*gearTypes.length)];
+      const rarityRoll = Math.random()*100;
+      let rarity = 'common';
+      if (rarityRoll < 1) rarity = 'ancient';
+      else if (rarityRoll < 5) rarity = 'legendary';
+      else if (rarityRoll < 15) rarity = 'rare';
+      else if (rarityRoll < 40) rarity = 'magic';
+
+      const gear = {
+        id: Date.now() + Math.random(),
+        slot: type.slot,
+        name: type.names[Math.floor(Math.random()*type.names.length)],
+        icon: type.icon,
+        rarity: rarity,
+        stat: type.stat,
+        value: Math.floor((5 + Math.random()*10) * rarityMults[rarity] * (1 + G.riftsCleared*0.1))
+      };
+
+      if (rarity === 'legendary' || rarity === 'ancient') {
+        const availableSets = Object.entries(setItems).filter(([k,s]) => s.pieces.includes(type.slot));
+        if (availableSets.length > 0 && Math.random() < 0.5) {
+          const [setId, set] = availableSets[Math.floor(Math.random()*availableSets.length)];
+          gear.setId = setId;
+          gear.name = set.name.split("'")[0] + ' ' + type.names[Math.floor(Math.random()*type.names.length)];
+        }
+      }
+
+      G.gearInventory.push(gear);
+      checkAchievements();
+
+      const l = document.createElement('div');
+      l.className = 'loot '+rarity;
+      l.innerHTML = gear.icon+'<span class="loot-text">'+(gear.setId?'⚔️ SET: ':'') + rarity.toUpperCase()+' '+gear.name+'!</span>';
+      l.style.left = x+'px'; l.style.top = y+'px';
+      document.body.appendChild(l);
+      setTimeout(() => l.remove(), 2000);
+    }
+
+    function getGearBonus(stat) {
+      let bonus = 0;
+      gearSlots.forEach(slot => {
+        const g = G.gear[slot];
+        if (g && g.stat === stat) bonus += g.value;
+        if (g && g.gem) {
+          const gem = gemTypes.find(gt => gt.id === g.gem);
+          if (gem && (gem.stat === stat || gem.stat === 'all')) bonus += gem.value;
+        }
+      });
+      return bonus;
+    }
+
+    function getSetBonuses() {
+      const bonuses = { damage: 0, crit: 0, fireDmg: 0, soulGain: 0 };
+      Object.entries(setItems).forEach(([key, set]) => {
+        const equipped = set.pieces.filter(slot => G.gear[slot] && G.gear[slot].setId === key).length;
+        if (equipped >= 2 && set.bonus2Effect) {
+          Object.entries(set.bonus2Effect).forEach(([k,v]) => bonuses[k] += v);
+        }
+      });
+      return bonuses;
+    }
+
+    function applyElementEffect(dmg, x, y) {
+      const el = elements[G.currentElement];
+      switch(el.effect) {
+        case 'burn':
+          const fireMult = 1 + getPowerBonus('fireDmg');
+          G.burnDot += dmg * 0.3 * fireMult;
+          const burn = document.createElement('div');
+          burn.className = 'burn-effect'; burn.textContent = '🔥';
+          burn.style.left = x+'px'; burn.style.top = y+'px';
+          document.body.appendChild(burn);
+          setTimeout(() => burn.remove(), 500);
+          break;
+        case 'freeze':
+          if (bossState.active && Math.random() < 0.1) {
+            const freezeDur = 2000 * (1 + getPowerBonus('freezeDur'));
+            G.frozenUntil = Date.now() + freezeDur;
+            freezeOverlay.classList.add('active');
+            setTimeout(() => freezeOverlay.classList.remove('active'), freezeDur);
+          }
+          break;
+        case 'chain':
+          const chainCount = 3 + getPowerBonus('chainTargets');
+          for (let i=0; i<chainCount; i++) {
+            setTimeout(() => {
+              const chain = document.createElement('div');
+              chain.className = 'damage normal';
+              chain.textContent = '+'+fmt(dmg*0.2);
+              chain.style.left = (x + (Math.random()-0.5)*200)+'px';
+              chain.style.top = (y + (Math.random()-0.5)*100)+'px';
+              document.body.appendChild(chain);
+              addSouls(dmg * 0.2);
+              if (bossState.active) bossState.health -= dmg * 0.2;
+              setTimeout(() => chain.remove(), 800);
+            }, i*100);
+          }
+          break;
+        case 'dot':
+          const poisonMult = 1 + getPowerBonus('poisonDmg');
+          G.poisonDot += dmg * 0.5 * poisonMult;
+          const poison = document.createElement('div');
+          poison.className = 'poison-cloud';
+          poison.style.left = (x-50)+'px'; poison.style.top = (y-50)+'px';
+          document.body.appendChild(poison);
+          setTimeout(() => poison.remove(), 2000);
+          break;
+      }
+    }
+
+    setInterval(() => {
+      if (G.burnDot > 0 && bossState.active) {
+        const tick = G.burnDot * 0.1;
+        bossState.health -= tick;
+        G.burnDot *= 0.9;
+        if (G.burnDot < 1) G.burnDot = 0;
+        updateBossUI();
+      }
+      if (G.poisonDot > 0 && bossState.active) {
+        const tick = G.poisonDot * 0.05;
+        bossState.health -= tick;
+        G.poisonDot *= 0.95;
+        if (G.poisonDot < 1) G.poisonDot = 0;
+        updateBossUI();
+      }
+    }, 200);
+
+    function unlockElement(el) {
+      if (!G.elementUnlocks.includes(el)) {
+        G.elementUnlocks.push(el);
+        playSound(800, 0.2, 'sine');
+      }
+    }
+
+    function cycleElement() {
+      const idx = G.elementUnlocks.indexOf(G.currentElement);
+      G.currentElement = G.elementUnlocks[(idx + 1) % G.elementUnlocks.length];
+      updateElementUI();
+    }
+
+    function updateElementUI() {
+      const el = elements[G.currentElement];
+      elementIndicator.className = 'element-indicator element-'+G.currentElement;
+      elementIndicator.innerHTML = el.emoji+' '+el.name+' <span style="font-size:0.5rem;opacity:0.7">[E]</span>';
+    }
+
+    function dropGem(x, y) {
+      const roll = Math.random() * 100;
+      let gem = null;
+      if (roll < 1) gem = gemTypes.find(g => g.rarity === 'ancient');
+      else if (roll < 5) gem = gemTypes.find(g => g.rarity === 'legendary');
+      else if (roll < 20) gem = gemTypes.filter(g => g.rarity === 'rare')[Math.floor(Math.random()*2)];
+      else gem = gemTypes.filter(g => g.rarity === 'common')[Math.floor(Math.random()*3)];
+
+      if (gem) {
+        G.gemInventory.push({ ...gem, id: Date.now() + Math.random() });
+        const l = document.createElement('div');
+        l.className = 'loot '+gem.rarity;
+        l.innerHTML = gem.emoji+'<span class="loot-text">'+gem.name+'</span>';
+        l.style.left = x+'px'; l.style.top = y+'px';
+        document.body.appendChild(l);
+        setTimeout(() => l.remove(), 1500);
+      }
+    }
+
+    function addParagonXP(amt) {
+      if (G.lifetimeSouls < 1000000) return;
+      const xpNeeded = 10000 * Math.pow(1.5, G.paragonLevel);
+      G.paragonXP = (G.paragonXP || 0) + amt;
+      if (G.paragonXP >= xpNeeded) {
+        G.paragonXP -= xpNeeded;
+        G.paragonLevel++;
+        [600,800,1000,1200].forEach((f,i) => setTimeout(() => playSound(f,0.15,'sine'), i*80));
+        beam.classList.remove('active'); void beam.offsetWidth; beam.classList.add('active');
+      }
+      updateParagonUI();
+    }
+
+    function updateParagonUI() {
+      if (G.paragonLevel > 0) {
+        paragonDisplay.textContent = '⭐ Paragon '+G.paragonLevel;
+        $('paragonLvl').textContent = G.paragonLevel;
+      } else if (G.lifetimeSouls >= 1000000) {
+        paragonDisplay.textContent = '⭐ Paragon Unlocked!';
+      }
+    }
+
+    function spawnMinion(minion) {
+      const el = document.createElement('div');
+      el.className = 'minion';
+      el.textContent = minion.emoji;
+      el.style.color = elements[minion.element].color;
+      el.style.left = (50 + G.activeMinions.length * 60)+'px';
+      el.style.top = (window.innerHeight - 200)+'px';
+      el.id = 'minion-'+minion.id;
+      document.body.appendChild(el);
+      G.activeMinions.push({ ...minion, elId: el.id });
+    }
+
+    setInterval(() => {
+      G.activeMinions.forEach(m => {
+        const dps = m.dps * G.prestigeMultiplier * (1 + G.paragonLevel * 0.02);
+        addSouls(dps);
+        if (bossState.active) {
+          bossState.health -= dps;
+          updateBossUI();
+        }
+        if (riftState.active) {
+          riftState.kills += dps * 0.01;
+          updateRiftUI();
+        }
+      });
+    }, 1000);
+
+    function getTotalMinionDPS() {
+      return G.activeMinions.reduce((sum, m) => sum + m.dps * G.prestigeMultiplier * (1 + G.paragonLevel * 0.02), 0);
+    }
+
+    function addSouls(amt) {
+      const boosted = amt * G.prestigeMultiplier * (1 + getGearBonus('damage')*0.01);
+      G.souls += boosted; G.totalSouls += boosted; G.lifetimeSouls += boosted;
+      btn.textContent = fmt(G.souls);
+      totalSoulsEl.textContent = fmt(G.totalSouls);
+      updateQuestProgress('souls', G.lifetimeSouls);
+      checkAchievements();
+    }
+
+    function updateCombo() {
+      const now = Date.now(), diff = now - G.lastClick;
+      if (diff < 500) {
+        G.comboTimer = 100;
+        if (diff < 200 && G.combo < 25) {
+          if (G.combo < 2) G.combo = 2;
+          else if (G.combo < 3) G.combo = 3;
+          else if (G.combo < 5) G.combo = 5;
+          else if (G.combo < 10) G.combo = 10;
+          else G.combo = 25;
+        }
+      }
+      G.lastClick = now;
+      comboEl.textContent = 'x'+G.combo;
+      comboEl.className = 'combo active x'+G.combo;
+      updateQuestProgress('combo', G.combo);
+    }
+
+    setInterval(() => {
+      if (G.comboTimer > 0) {
+        G.comboTimer -= 2;
+        comboTimerEl.style.width = G.comboTimer+'%';
+        if (G.comboTimer <= 0) { G.combo = 1; comboEl.className = 'combo'; }
+      }
+    }, 50);
+
+    let clickCount = 0;
+    setInterval(() => {
+      const autoAmt = G.upgrades.autoClicker > 0 ? G.upgrades.autoClicker * (1 + G.upgrades.clickPower) * G.prestigeMultiplier : 0;
+      const minionAmt = getTotalMinionDPS();
+      const totalAmt = autoAmt + minionAmt;
+      if (totalAmt > 0) {
+        addSouls(autoAmt);
+        let display = '';
+        if (autoAmt > 0) display += '⚙️ +'+fmt(autoAmt)+'/s';
+        if (minionAmt > 0) display += (display ? ' ' : '')+'🐉 +'+fmt(minionAmt)+'/s';
+        autoIndicator.textContent = display;
+        if (bossState.active && G.upgrades.autoDamage > 0) {
+          bossState.health -= autoAmt * G.upgrades.autoDamage * 0.5;
+          updateBossUI();
+        }
+        if (riftState.active) {
+          riftState.kills += G.upgrades.autoDamage * 0.1;
+          updateRiftUI();
+        }
+      }
+    }, 1000);
+
+    function updateStats() {
+      let rank = 'Mortal';
+      for (const [t,r] of ranks) if (G.lifetimeSouls >= t) rank = r;
+      $('rank').textContent = rank;
+      const setBonuses = getSetBonuses();
+      const crit = Math.min(50, G.critChance + G.upgrades.critBoost*2 + getGearBonus('crit') + setBonuses.crit + G.paragonLevel);
+      $('critChance').textContent = crit+'%';
+      $('bossKills').textContent = G.bossKills;
+      $('riftLevel').textContent = G.riftsCleared;
+      $('prestigeLevel').textContent = G.prestigeLevel;
+      $('paragonLvl').textContent = G.paragonLevel;
+      const autoDps = G.upgrades.autoClicker * (1 + G.upgrades.clickPower) * G.prestigeMultiplier;
+      const minionDps = getTotalMinionDPS();
+      $('dps').textContent = fmt(autoDps + minionDps);
+      if (G.totalSouls >= 100000) $('prestigeBtn').classList.add('available');
+      streakDisplay.textContent = G.dailyStreak > 0 ? '🔥 '+G.dailyStreak+' day streak' : '';
+    }
+
+    btn.addEventListener('click', (e) => {
+      initAudio(); playSound(800+Math.random()*200,0.04,'square');
+      updateCombo(); clickCount++;
+      updateQuestProgress('clicks', clickCount);
+
+      const setBonuses = getSetBonuses();
+      let dmg = (1 + G.upgrades.clickPower + getGearBonus('damage')*0.1) * G.combo * (1 + setBonuses.damage);
+      if (G.currentElement === 'fire') dmg *= (1 + setBonuses.fireDmg);
+      let type = 'normal';
+
+      const crit = Math.min(50, G.critChance + G.upgrades.critBoost*2 + getGearBonus('crit') + setBonuses.crit + G.paragonLevel);
+      if (Math.random()*100 < crit) {
+        dmg *= G.critDamage; type = 'crit';
+        playSound(1200,0.1,'sawtooth');
+        critOverlay.classList.remove('active'); void critOverlay.offsetWidth; critOverlay.classList.add('active');
+      }
+
+      if (G.frenzyActive) { dmg *= G.frenzyMult * (1 + getPowerBonus('frenzyDmg')); type = 'mega'; }
+      if (G.vampiricActive) addSouls(dmg * 0.01); // Vampiric healing
+
+      const soulMult = 1 + setBonuses.soulGain + getPowerBonus('soulGain');
+      addSouls(dmg * soulMult);
+      addParagonXP(dmg);
+      createDamage(e.clientX, e.clientY-40, dmg*G.prestigeMultiplier, type);
+
+      applyElementEffect(dmg, e.clientX, e.clientY);
+
+      if (bossState.active) {
+        const bossDmgMult = 1 + getPowerBonus('bossDmg');
+        if (Date.now() < G.frozenUntil) {
+          bossState.health -= dmg * 1.5 * bossDmgMult;
+        } else {
+          bossState.health -= dmg * bossDmgMult;
+        }
+      }
+      updateBossUI();
+      if (riftState.active) { riftState.kills += 1; updateRiftUI(); if (G.rampageActive) G.frenzyActive = true; }
+
+      btn.classList.remove('epic'); void btn.offsetWidth; btn.classList.add('epic');
+
+      for (let i=0; i<1+Math.floor(G.combo/10); i++) {
+        setTimeout(() => createParticle(e.clientX+(Math.random()-0.5)*100, e.clientY+(Math.random()-0.5)*80), i*25);
+      }
+
+      maybeDropLoot(e.clientX+(Math.random()-0.5)*80, e.clientY);
+      if (Math.random() < 0.03) dropGem(e.clientX+(Math.random()-0.5)*80, e.clientY);
+
+      if (G.bossKills >= 3 && !G.elementUnlocks.includes('ice')) unlockElement('ice');
+      if (G.bossKills >= 10 && !G.elementUnlocks.includes('lightning')) unlockElement('lightning');
+      if (G.bossKills >= 25 && !G.elementUnlocks.includes('poison')) unlockElement('poison');
+
+      if (milestones[Math.floor(G.souls)]) {
+        milestone.textContent = milestones[Math.floor(G.souls)];
+        milestone.classList.add('show');
+        beam.classList.remove('active'); void beam.offsetWidth; beam.classList.add('active');
+      }
+
+      updateStats();
+    });
+
+    function spawnBoss(rune = 0) {
+      if (bossState.active) return;
+      let idx = Math.min(G.bossKills % bosses.length, bosses.length-1);
+      if (rune === 3) idx = bosses.length - 1; // Nemesis rune - spawn highest
+      const b = bosses[idx], scale = 1 + G.bossKills * 0.15;
+      const tier = getWorldTierMult();
+      let healthMod = rune === 1 ? 1.5 : 1; // Challenge rune +50% health
+      if (rune === 2) healthMod = 0.5; // Horde rune - weaker bosses
+      const healthScale = scale * tier.bossHealthMult * healthMod;
+      let rewardMod = rune === 1 ? 2 : 1; // Challenge rune +100% reward
+      const rewardScale = scale * tier.rewardMult * rewardMod;
+      bossState = { active: true, name: b.name, emoji: b.emoji, health: b.health*healthScale, maxHealth: b.health*healthScale, timer: b.time, reward: b.reward*rewardScale };
+      if (rune === 2) setTimeout(() => spawnBoss(0), 500); // Horde rune - spawn second boss
+      $('bossName').textContent = bossState.name;
+      $('bossSprite').textContent = bossState.emoji;
+      $('bossSprite').classList.remove('boss-defeated');
+      $('bossContainer').classList.add('active');
+      playSound(150,0.4,'sawtooth');
+      updateBossUI();
+      const iv = setInterval(() => {
+        if (!bossState.active) { clearInterval(iv); return; }
+        bossState.timer--;
+        $('bossTimer').textContent = '⏱️ '+bossState.timer+'s';
+        if (bossState.timer <= 0) { bossState.active = false; $('bossContainer').classList.remove('active'); clearInterval(iv); }
+      }, 1000);
+    }
+
+    function updateBossUI() {
+      if (!bossState.active) return;
+      const pct = Math.max(0, bossState.health/bossState.maxHealth*100);
+      $('bossHealth').style.width = pct+'%';
+      $('bossHealthText').textContent = fmt(Math.max(0,bossState.health))+' / '+fmt(bossState.maxHealth);
+      if (bossState.health <= 0) {
+        bossState.active = false; G.bossKills++;
+        $('bossSprite').classList.add('boss-defeated');
+        [523,659,784,1047].forEach((f,i) => setTimeout(() => playSound(f,0.25,'sine'), i*120));
+        setTimeout(() => {
+          addSouls(bossState.reward);
+          createDamage(window.innerWidth/2, window.innerHeight/2, bossState.reward, 'mega');
+          for (let i=0;i<10;i++) setTimeout(() => {
+            const item = lootItems[Math.floor(Math.random()*lootItems.length)];
+            createLoot(Math.random()*window.innerWidth*0.6+window.innerWidth*0.2, Math.random()*200+100, item);
+          }, i*80);
+          if (Math.random() < 0.3) dropGear(window.innerWidth/2, 200);
+          maybeDropPower(bossState.name);
+          beam.classList.remove('active'); void beam.offsetWidth; beam.classList.add('active');
+          $('bossContainer').classList.remove('active');
+        }, 800);
+        updateQuestProgress('bosses', G.bossKills);
+        checkAchievements(); updateStats();
+      }
+    }
+
+    function startRift(rune = 0) {
+      if (riftState.active) return;
+      const lvl = G.riftsCleared + 1;
+      let timer = 60 + lvl*5;
+      let killsNeeded = 50 + lvl*10;
+      let rewardMult = 1;
+      if (rune === 1) { timer = Math.floor(timer * 0.7); killsNeeded = Math.floor(killsNeeded * 1.5); } // Speed rune
+      if (rune === 2) { timer = Math.floor(timer * 1.5); rewardMult = 3; } // Greater rune
+      if (rune === 3) { timer = 999999; } // Endless rune - no timer
+      riftState = { active: true, level: lvl, timer, kills: 0, killsNeeded, rewardMult, endless: rune === 3 };
+      $('riftLevel').textContent = 'Level '+riftState.level + (rune === 2 ? ' (Greater)' : rune === 3 ? ' (Endless)' : '');
+      $('riftContainer').classList.add('active');
+      updateRiftUI();
+      if (rune !== 3) { // No timer for endless
+        const iv = setInterval(() => {
+          if (!riftState.active) { clearInterval(iv); return; }
+          riftState.timer--;
+          $('riftTimer').textContent = riftState.timer;
+          if (riftState.timer <= 0) { riftState.active = false; $('riftContainer').classList.remove('active'); clearInterval(iv); }
+        }, 1000);
+      } else {
+        $('riftTimer').textContent = '∞';
+      }
+    }
+
+    function updateRiftUI() {
+      if (!riftState.active) return;
+      const pct = Math.min(100, riftState.kills/riftState.killsNeeded*100);
+      $('riftProgress').style.width = pct+'%';
+      $('riftKills').textContent = Math.floor(riftState.kills)+' / '+riftState.killsNeeded+' kills';
+      // Endless rift gives small rewards per kill
+      if (riftState.endless && riftState.kills > 0 && riftState.kills % 10 === 0) {
+        addSouls(50 * riftState.level);
+      }
+      if (riftState.kills >= riftState.killsNeeded) {
+        riftState.active = false; G.riftsCleared++;
+        const rewardMult = riftState.rewardMult || 1;
+        const reward = 1000 * riftState.level * rewardMult;
+        addSouls(reward);
+        const gearDrops = rewardMult >= 3 ? 8 : 5;
+        for (let i=0;i<gearDrops;i++) dropGear(Math.random()*window.innerWidth*0.5+window.innerWidth*0.25, Math.random()*200+150);
+        $('riftContainer').classList.remove('active');
+        beam.classList.remove('active'); void beam.offsetWidth; beam.classList.add('active');
+        [523,659,784,1047].forEach((f,i) => setTimeout(() => playSound(f,0.2,'sine'), i*100));
+        updateQuestProgress('rifts', G.riftsCleared);
+        checkAchievements(); updateStats();
+      }
+    }
+
+    const skills = {
+      nuke: { cd: 25, el: $('skillNuke') },
+      frenzy: { cd: 40, el: $('skillFrenzy') },
+      loot: { cd: 15, el: $('skillLoot') },
+      boss: { cd: 45, el: $('skillBoss') },
+      rift: { cd: 60, el: $('skillRift') }
+    };
+
+    function useSkill(name) {
+      if (G.skillCooldowns[name] > 0) return;
+      initAudio();
+      const s = skills[name];
+      const rune = G.skillRunes[name] || 0;
+      let cdMod = 1;
+      if (name === 'nuke' && rune === 2) cdMod = 1.5; // Implosion longer cooldown
+      G.skillCooldowns[name] = Math.ceil(s.cd * cdMod);
+      s.el.classList.add('on-cooldown');
+      const cd = document.createElement('div'); cd.className = 'skill-cooldown'; cd.textContent = G.skillCooldowns[name];
+      s.el.appendChild(cd);
+      const iv = setInterval(() => {
+        G.skillCooldowns[name]--; cd.textContent = G.skillCooldowns[name];
+        if (G.skillCooldowns[name] <= 0) { clearInterval(iv); s.el.classList.remove('on-cooldown'); cd.remove(); }
+      }, 1000);
+      switch(name) {
+        case 'nuke':
+          nukeOverlay.classList.remove('active'); void nukeOverlay.offsetWidth; nukeOverlay.classList.add('active');
+          let nukeDmg = 100 * G.combo * (1 + G.upgrades.clickPower);
+          if (rune === 1) nukeDmg *= 0.8; // Nova -20% dmg
+          if (rune === 2) nukeDmg *= 2; // Implosion +100% dmg
+          addSouls(nukeDmg);
+          if (bossState.active) { bossState.health -= nukeDmg*2; updateBossUI(); }
+          if (riftState.active) { riftState.kills += (rune === 1 ? 30 : 20); updateRiftUI(); } // Nova more kills
+          createDamage(window.innerWidth/2, window.innerHeight/2, nukeDmg, 'mega');
+          const particles = rune === 1 ? 45 : 30;
+          for (let i=0;i<particles;i++) setTimeout(() => createParticle(Math.random()*window.innerWidth, Math.random()*window.innerHeight), i*15);
+          if (rune === 3) { // Chain Reaction
+            for (let c=0;c<3;c++) setTimeout(() => {
+              const miniDmg = nukeDmg * 0.3;
+              addSouls(miniDmg);
+              if (bossState.active) { bossState.health -= miniDmg; updateBossUI(); }
+              createDamage(Math.random()*window.innerWidth*0.6+window.innerWidth*0.2, Math.random()*200+150, miniDmg, 'crit');
+            }, 300+c*200);
+          }
+          playSound(200,0.4,'sawtooth'); break;
+        case 'frenzy':
+          G.frenzyActive = true; document.body.style.filter = 'saturate(2) contrast(1.2)';
+          const frenzyDur = rune === 1 ? 3000 : 5000; // Bloodbath shorter
+          G.frenzyMult = rune === 1 ? 15 : 10; // Bloodbath +5x
+          G.vampiricActive = rune === 3;
+          G.rampageActive = rune === 2;
+          setTimeout(() => { G.frenzyActive = false; G.vampiricActive = false; G.rampageActive = false; document.body.style.filter = ''; }, frenzyDur);
+          playSound(300,0.3,'square'); break;
+        case 'loot':
+          let dropCount = rune === 1 ? 13 : (rune === 2 ? 7 : 10);
+          const jackpot = rune === 3 && Math.random() < 0.1;
+          if (jackpot) dropCount = 100;
+          for (let i=0;i<dropCount;i++) setTimeout(() => {
+            let itemIdx = Math.floor(Math.random()*lootItems.length);
+            if (rune === 2) itemIdx = Math.min(itemIdx + 2, lootItems.length - 1); // Quality rune - better items
+            const item = lootItems[itemIdx];
+            createLoot(Math.random()*(window.innerWidth-80)+40, Math.random()*(window.innerHeight-150)+80, item);
+          }, i*120);
+          playSound(600,0.2,'sine'); break;
+        case 'boss': spawnBoss(rune); break;
+        case 'rift': startRift(rune); break;
+      }
+    }
+
+    skills.nuke.el.addEventListener('click', () => useSkill('nuke'));
+    skills.frenzy.el.addEventListener('click', () => useSkill('frenzy'));
+    skills.loot.el.addEventListener('click', () => useSkill('loot'));
+    skills.boss.el.addEventListener('click', () => useSkill('boss'));
+    skills.rift.el.addEventListener('click', () => useSkill('rift'));
+
+    function renderShop() {
+      const c = $('shopItems'); c.innerHTML = '';
+      shopUpgrades.forEach(u => {
+        const owned = G.upgrades[u.id] || 0;
+        const cost = Math.floor(u.baseCost * Math.pow(u.costMult, owned));
+        const d = document.createElement('div'); d.className = 'shop-item';
+        d.innerHTML = '<div class="item-info"><div class="item-name">'+u.name+'</div><div class="item-desc">'+u.desc+'</div><div class="item-owned">Owned: '+owned+'</div></div><button class="item-btn"'+(G.souls>=cost?'':' disabled')+'>'+fmt(cost)+' 💀</button>';
+        d.querySelector('.item-btn').addEventListener('click', () => {
+          if (G.souls >= cost) { G.souls -= cost; G.upgrades[u.id]++; btn.textContent = fmt(G.souls); renderShop(); updateStats(); playSound(800,0.08,'sine'); }
+        });
+        c.appendChild(d);
+      });
+    }
+
+    function renderGear() {
+      const c = $('gearList'); c.innerHTML = '';
+      const h1 = document.createElement('h3');
+      h1.style.cssText = 'color:#ffd700;font-size:0.9rem;margin-bottom:0.5rem';
+      h1.textContent = 'Equipped';
+      c.appendChild(h1);
+      const setBonuses = getSetBonuses();
+      if (Object.values(setBonuses).some(v => v > 0)) {
+        const setDiv = document.createElement('div');
+        setDiv.className = 'set-bonus';
+        setDiv.style.marginBottom = '0.5rem';
+        setDiv.textContent = 'Active Set Bonuses: '+
+          (setBonuses.damage > 0 ? '+'+Math.round(setBonuses.damage*100)+'% dmg ' : '')+
+          (setBonuses.crit > 0 ? '+'+setBonuses.crit+'% crit ' : '')+
+          (setBonuses.fireDmg > 0 ? '+'+Math.round(setBonuses.fireDmg*100)+'% fire ' : '')+
+          (setBonuses.soulGain > 0 ? '+'+Math.round(setBonuses.soulGain*100)+'% souls' : '');
+        c.appendChild(setDiv);
+      }
+      const enchantCost = 1000 * Math.pow(2, G.enchantCount);
+      gearSlots.forEach(slot => {
+        const g = G.gear[slot];
+        const d = document.createElement('div'); d.className = 'gear-item'+(g?' gear-rarity-'+g.rarity:'');
+        if (g) {
+          const gemSlot = g.gem ? gemTypes.find(gt=>gt.id===g.gem)?.emoji : '◯';
+          d.innerHTML = '<div class="gear-slot"><div class="gear-icon">'+g.icon+'</div><div class="item-info"><div class="item-name">'+g.name+(g.setId?' <span style="color:#00ff00;font-size:0.6rem">['+setItems[g.setId].name+']</span>':'')+'</div><div class="gear-stats">+'+g.value+' '+g.stat+' <span class="gem-slot" data-slot="'+slot+'">'+gemSlot+'</span></div></div></div><div style="display:flex;gap:0.3rem"><button class="enchant-btn" title="Re-roll stats">🔮 '+fmt(enchantCost)+'</button><button class="item-btn">Unequip</button></div>';
+        } else {
+          d.innerHTML = '<div class="item-info"><div class="item-name" style="color:#666">'+slot.toUpperCase()+'</div><div class="item-desc">Empty</div></div>';
+        }
+        c.appendChild(d);
+        if (g) {
+          d.querySelector('.item-btn').addEventListener('click', () => { G.gearInventory.push(g); G.gear[slot] = null; renderGear(); });
+          d.querySelector('.gem-slot').addEventListener('click', () => showGemSelection(slot));
+          d.querySelector('.enchant-btn').addEventListener('click', () => {
+            const improved = enchantGear(g);
+            if (improved !== undefined) {
+              const msg = improved ? '✨ IMPROVED!' : '❌ Lower roll';
+              const popup = document.createElement('div');
+              popup.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#1a0a0a;border:2px solid '+(improved?'#00ff00':'#ff0000')+';padding:1rem;border-radius:8px;z-index:400;text-align:center;animation:panelAppear 0.3s ease';
+              popup.innerHTML = '<div style="font-size:1.5rem">'+(improved?'✨':'❌')+'</div><div style="color:'+(improved?'#00ff00':'#ff6666')+'">'+msg+'</div><div style="color:#888;font-size:0.8rem">New value: +'+g.value+' '+g.stat+'</div>';
+              document.body.appendChild(popup);
+              setTimeout(() => popup.remove(), 1500);
+              renderGear(); updateStats();
+            }
+          });
+        }
+      });
+      const h2 = document.createElement('h3');
+      h2.style.cssText = 'color:#ffd700;font-size:0.9rem;margin:0.8rem 0 0.5rem';
+      h2.textContent = 'Inventory ('+G.gearInventory.length+')';
+      c.appendChild(h2);
+      G.gearInventory.slice(0,20).forEach((g,i) => {
+        const d = document.createElement('div'); d.className = 'gear-item gear-rarity-'+g.rarity;
+        d.innerHTML = '<div class="gear-slot"><div class="gear-icon">'+g.icon+'</div><div class="item-info"><div class="item-name">'+g.rarity.toUpperCase()+' '+g.name+'</div><div class="gear-stats">+'+g.value+' '+g.stat+'</div></div></div><button class="item-btn">Equip</button>';
+        d.querySelector('.item-btn').addEventListener('click', () => {
+          if (G.gear[g.slot]) G.gearInventory.push(G.gear[g.slot]);
+          G.gear[g.slot] = g; G.gearInventory.splice(i,1); renderGear(); updateStats();
+        });
+        c.appendChild(d);
+      });
+      if (G.gemInventory.length > 0) {
+        const h3 = document.createElement('h3');
+        h3.style.cssText = 'color:#ffd700;font-size:0.9rem;margin:0.8rem 0 0.5rem';
+        h3.textContent = 'Gems ('+G.gemInventory.length+')';
+        c.appendChild(h3);
+        const gemDiv = document.createElement('div');
+        gemDiv.style.cssText = 'display:flex;flex-wrap:wrap;gap:0.3rem';
+        G.gemInventory.forEach(g => {
+          const ge = document.createElement('span');
+          ge.textContent = g.emoji;
+          ge.title = g.name+' +'+g.value+' '+g.stat;
+          ge.style.cssText = 'font-size:1.2rem;cursor:help';
+          gemDiv.appendChild(ge);
+        });
+        c.appendChild(gemDiv);
+      }
+    }
+
+    function showGemSelection(slot) {
+      if (G.gemInventory.length === 0) return;
+      const gear = G.gear[slot];
+      if (!gear) return;
+      const popup = document.createElement('div');
+      popup.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#1a0a0a;border:2px solid #ffd700;padding:1rem;border-radius:8px;z-index:400;max-width:300px';
+      popup.innerHTML = '<div style="color:#ffd700;margin-bottom:0.5rem">Socket a gem into '+gear.name+'</div>';
+      G.gemInventory.forEach((g, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'item-btn';
+        btn.style.margin = '0.2rem';
+        btn.textContent = g.emoji+' '+g.name+' (+'+g.value+' '+g.stat+')';
+        btn.onclick = () => {
+          if (gear.gem) {
+            const oldGem = gemTypes.find(gt => gt.id === gear.gem);
+            if (oldGem) G.gemInventory.push({ ...oldGem, id: Date.now() });
+          }
+          gear.gem = g.id;
+          G.gemInventory.splice(i, 1);
+          popup.remove();
+          renderGear();
+        };
+        popup.appendChild(btn);
+      });
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'item-btn';
+      closeBtn.style.cssText = 'display:block;margin-top:0.5rem;width:100%';
+      closeBtn.textContent = 'Cancel';
+      closeBtn.onclick = () => popup.remove();
+      popup.appendChild(closeBtn);
+      document.body.appendChild(popup);
+    }
+
+    function renderMinions() {
+      const c = $('minionsList'); c.innerHTML = '';
+      const totalDPS = getTotalMinionDPS();
+      if (totalDPS > 0) {
+        c.innerHTML += '<div style="color:#00ff00;margin-bottom:0.5rem;font-size:0.8rem">Minion DPS: '+fmt(totalDPS)+'/sec</div>';
+      }
+      c.innerHTML += '<h3 style="color:#ffd700;font-size:0.9rem;margin-bottom:0.5rem">Available Minions</h3>';
+      minionDefs.forEach(m => {
+        const owned = G.minions.includes(m.id);
+        const active = G.activeMinions.some(a => a.id === m.id);
+        const d = document.createElement('div'); d.className = 'shop-item';
+        const el = elements[m.element];
+        d.innerHTML = '<div class="item-info"><div class="item-name"><span style="color:'+el.color+'">'+m.emoji+'</span> '+m.name+'</div><div class="item-desc">'+m.desc+' • '+el.name+' • '+m.dps+' DPS</div>'+(owned?'<div class="item-owned">'+(active?'✓ Active':'Owned')+'</div>':'')+'</div>'+
+          (owned && !active ? '<button class="item-btn">Summon</button>' : (!owned ? '<button class="item-btn"'+(G.souls>=m.cost?'':' disabled')+'>'+fmt(m.cost)+' 💀</button>' : ''));
+        c.appendChild(d);
+        const btn = d.querySelector('.item-btn');
+        if (btn) {
+          if (owned && !active) {
+            btn.onclick = () => { spawnMinion(m); renderMinions(); };
+          } else if (!owned) {
+            btn.onclick = () => {
+              if (G.souls >= m.cost) {
+                G.souls -= m.cost;
+                G.minions.push(m.id);
+                btn.textContent = fmt(G.souls);
+                renderMinions();
+                playSound(600, 0.1, 'sine');
+              }
+            };
+          }
+        }
+      });
+    }
+
+    function renderPowers() {
+      const c = $('powersList'); c.innerHTML = '';
+      legendaryPowerDefs.forEach(p => {
+        const owned = G.legendaryPowers.includes(p.id);
+        const active = G.activePowers.includes(p.id);
+        const d = document.createElement('div');
+        d.className = 'power-item'+(owned?'':' inactive');
+        d.innerHTML = '<div class="power-icon">'+p.emoji+'</div><div class="power-info"><div class="power-name">'+p.name+'</div><div class="power-desc">'+p.desc+'</div>'+(owned?'<div class="power-active">'+(active?'✓ ACTIVE':'Click to activate')+'</div>':'<div style="color:#666;font-size:0.55rem">Drops from: '+(p.dropBoss||'Any boss')+'</div>')+'</div>';
+        if (owned && !active) {
+          d.style.cursor = 'pointer';
+          d.onclick = () => {
+            if (G.activePowers.length >= 3) G.activePowers.shift();
+            G.activePowers.push(p.id);
+            playSound(800, 0.1, 'sine');
+            renderPowers();
+          };
+        }
+        c.appendChild(d);
+      });
+      if (G.activePowers.length > 0) {
+        c.innerHTML = '<div style="color:#00ff00;font-size:0.7rem;margin-bottom:0.5rem">Active Powers ('+G.activePowers.length+'/3): '+G.activePowers.map(id => legendaryPowerDefs.find(p=>p.id===id)?.emoji).join(' ')+'</div>' + c.innerHTML;
+      }
+    }
+
+    function renderRunes() {
+      const c = $('runesList'); c.innerHTML = '';
+      Object.entries(skillRuneDefs).forEach(([skill, runes]) => {
+        const d = document.createElement('div');
+        d.className = 'shop-item';
+        d.innerHTML = '<div class="item-info"><div class="item-name" style="text-transform:capitalize">'+skill+'</div><div class="item-desc">'+runes[G.skillRunes[skill]].desc+'</div></div><div class="rune-selector">'+
+          runes.map(r => '<div class="rune-option'+(G.skillRunes[skill]===r.id?' selected':'')+'" data-skill="'+skill+'" data-rune="'+r.id+'" title="'+r.name+': '+r.desc+'">'+r.emoji+'</div>').join('')+'</div>';
+        c.appendChild(d);
+      });
+      c.querySelectorAll('.rune-option').forEach(el => {
+        el.onclick = () => {
+          G.skillRunes[el.dataset.skill] = parseInt(el.dataset.rune);
+          playSound(600, 0.08, 'sine');
+          renderRunes();
+        };
+      });
+    }
+
+    function updateWorldTierUI() {
+      const tier = worldTiers.find(t => t.tier === G.worldTier);
+      const btn = $('worldTier');
+      btn.className = 'world-tier t'+G.worldTier;
+      btn.innerHTML = '⚔️ Tier '+['I','II','III','IV','V'][G.worldTier-1]+' <span class="tier-bonus">('+tier.rewardMult+'x rewards)</span>';
+    }
+
+    function cycleWorldTier() {
+      const available = worldTiers.filter(t => G.bossKills >= t.unlockBosses);
+      const idx = available.findIndex(t => t.tier === G.worldTier);
+      const next = available[(idx + 1) % available.length];
+      G.worldTier = next.tier;
+      if (!G.unlockedTiers.includes(next.tier)) G.unlockedTiers.push(next.tier);
+      updateWorldTierUI();
+      playSound(400, 0.1, 'sine');
+    }
+
+    function getWorldTierMult() {
+      return worldTiers.find(t => t.tier === G.worldTier) || worldTiers[0];
+    }
+
+    function getPowerBonus(stat) {
+      let bonus = 0;
+      G.activePowers.forEach(id => {
+        const power = legendaryPowerDefs.find(p => p.id === id);
+        if (power && power.effect[stat]) bonus += power.effect[stat];
+      });
+      return bonus;
+    }
+
+    function maybeDropPower(bossName) {
+      const power = legendaryPowerDefs.find(p => p.dropBoss === bossName && !G.legendaryPowers.includes(p.id));
+      if (power && Math.random() < 0.15 * G.worldTier) {
+        G.legendaryPowers.push(power.id);
+        const popup = document.createElement('div');
+        popup.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#1a0a0a;border:3px solid #ff8800;padding:1.5rem;border-radius:12px;z-index:400;text-align:center;animation:panelAppear 0.3s ease';
+        popup.innerHTML = '<div style="font-size:3rem">'+power.emoji+'</div><div style="color:#ff8800;font-size:1.2rem;margin:0.5rem 0">LEGENDARY POWER!</div><div style="color:#ffd700">'+power.name+'</div><div style="color:#888;font-size:0.8rem">'+power.desc+'</div>';
+        document.body.appendChild(popup);
+        [400,600,800,1000,1200].forEach((f,i) => setTimeout(() => playSound(f,0.15,'sine'), i*80));
+        setTimeout(() => popup.remove(), 2500);
+      }
+      if (Math.random() < 0.05 * G.worldTier) {
+        const randomPower = legendaryPowerDefs.find(p => !G.legendaryPowers.includes(p.id));
+        if (randomPower) G.legendaryPowers.push(randomPower.id);
+      }
+    }
+
+    function enchantGear(gear) {
+      const cost = 1000 * Math.pow(2, G.enchantCount);
+      if (G.souls < cost) return;
+      G.souls -= cost;
+      G.enchantCount++;
+      const oldValue = gear.value;
+      gear.value = Math.floor((5 + Math.random()*15) * rarityMults[gear.rarity] * (1 + G.riftsCleared*0.1));
+      playSound(gear.value > oldValue ? 1000 : 400, 0.15, 'sine');
+      return gear.value > oldValue;
+    }
+
+    function renderQuests() {
+      const c = $('questsList'); c.innerHTML = '';
+      questDefs.forEach(q => {
+        const prog = G.questProgress[q.id] || 0;
+        const done = prog >= q.target;
+        const d = document.createElement('div'); d.className = 'quest-item';
+        d.innerHTML = '<div class="item-info"><div class="item-name"'+(done?' style="color:#00ff00"':'')+'>'+q.name+(done?' ✓':'')+'</div><div class="item-desc">'+q.desc+'</div><div class="quest-progress"><div class="quest-progress-fill" style="width:'+Math.min(100,prog/q.target*100)+'%"></div></div><div class="item-owned">'+fmt(prog)+' / '+fmt(q.target)+'</div></div>'+(done&&!G.quests.includes(q.id)?'<button class="item-btn">Claim +'+fmt(q.reward)+'</button>':'');
+        if (done && !G.quests.includes(q.id)) d.querySelector('.item-btn').addEventListener('click', () => { G.quests.push(q.id); addSouls(q.reward); renderQuests(); });
+        c.appendChild(d);
+      });
+    }
+
+    function updateQuestProgress(type, val) {
+      questDefs.filter(q => q.type === type).forEach(q => {
+        if ((G.questProgress[q.id]||0) < val) G.questProgress[q.id] = val;
+      });
+    }
+
+    function renderAchievements() {
+      const c = $('achievementsList'); c.innerHTML = '';
+      achievementDefs.forEach(a => {
+        const u = G.achievements.includes(a.id);
+        const d = document.createElement('div'); d.className = 'achievement'+(u?' unlocked':'');
+        d.innerHTML = '<div class="achievement-icon">'+a.icon+'</div><div class="item-info"><div class="achievement-name">'+a.name+'</div><div class="achievement-desc">'+a.desc+'</div>'+(a.reward>0?'<div class="achievement-reward">+'+a.reward+' souls</div>':'')+'</div>';
+        c.appendChild(d);
+      });
+    }
+
+    function checkAchievements() {
+      achievementDefs.forEach(a => {
+        if (!G.achievements.includes(a.id) && a.check()) {
+          G.achievements.push(a.id);
+          if (a.reward > 0) addSouls(a.reward);
+          const n = document.createElement('div');
+          n.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#1a0a0a;border:2px solid #ffd700;padding:1rem;border-radius:8px;z-index:300;text-align:center;animation:panelAppear 0.3s ease';
+          n.innerHTML = '<div style="font-size:2.5rem">'+a.icon+'</div><div style="color:#ffd700;margin-top:0.3rem">'+a.name+'</div>';
+          document.body.appendChild(n);
+          [400,600,800,1000].forEach((f,i) => setTimeout(() => playSound(f,0.15,'sine'), i*80));
+          setTimeout(() => n.remove(), 1800);
+        }
+      });
+    }
+
+    function checkDailyReward() {
+      const now = Date.now(), lastDaily = G.lastDaily || 0;
+      const daysSince = Math.floor((now - lastDaily) / 86400000);
+      if (daysSince >= 1) {
+        if (daysSince === 1) G.dailyStreak++;
+        else G.dailyStreak = 1;
+        const reward = 1000 * G.dailyStreak;
+        $('dailyAmount').textContent = '+'+fmt(reward)+' Souls';
+        $('dailyReward').classList.add('active');
+        $('dailyClaim').onclick = () => {
+          G.lastDaily = now; addSouls(reward);
+          $('dailyReward').classList.remove('active');
+          checkAchievements(); updateStats();
+        };
+      }
+    }
+
+    function checkOfflineProgress() {
+      const now = Date.now(), last = G.lastOnline || now;
+      const offlineSec = Math.min(28800, (now - last) / 1000);
+      if (offlineSec > 60 && G.upgrades.autoClicker > 0) {
+        const earnings = offlineSec * G.upgrades.autoClicker * (1 + G.upgrades.clickPower) * G.prestigeMultiplier * 0.5;
+        $('offlineAmount').textContent = '+'+fmt(earnings)+' Souls';
+        $('offlineReward').classList.add('active');
+        $('offlineClaim').onclick = () => { addSouls(earnings); $('offlineReward').classList.remove('active'); };
+      }
+    }
+
+    $('shopToggle').addEventListener('click', () => { $('shopPanel').classList.add('active'); overlayBg.classList.add('active'); renderShop(); });
+    $('shopClose').addEventListener('click', () => { $('shopPanel').classList.remove('active'); overlayBg.classList.remove('active'); });
+    $('achievementsToggle').addEventListener('click', () => { $('achievementsPanel').classList.add('active'); overlayBg.classList.add('active'); renderAchievements(); });
+    $('achievementsClose').addEventListener('click', () => { $('achievementsPanel').classList.remove('active'); overlayBg.classList.remove('active'); });
+    $('gearToggle').addEventListener('click', () => { $('gearPanel').classList.add('active'); overlayBg.classList.add('active'); renderGear(); });
+    $('gearClose').addEventListener('click', () => { $('gearPanel').classList.remove('active'); overlayBg.classList.remove('active'); });
+    $('questsToggle').addEventListener('click', () => { $('questsPanel').classList.add('active'); overlayBg.classList.add('active'); renderQuests(); });
+    $('questsClose').addEventListener('click', () => { $('questsPanel').classList.remove('active'); overlayBg.classList.remove('active'); });
+    $('minionsToggle').addEventListener('click', () => { $('minionsPanel').classList.add('active'); overlayBg.classList.add('active'); renderMinions(); });
+    $('minionsClose').addEventListener('click', () => { $('minionsPanel').classList.remove('active'); overlayBg.classList.remove('active'); });
+    $('powersToggle').addEventListener('click', () => { $('powersPanel').classList.add('active'); overlayBg.classList.add('active'); renderPowers(); renderRunes(); });
+    $('powersClose').addEventListener('click', () => { $('powersPanel').classList.remove('active'); overlayBg.classList.remove('active'); });
+    $('worldTier').addEventListener('click', cycleWorldTier);
+    overlayBg.addEventListener('click', () => {
+      ['shopPanel','achievementsPanel','gearPanel','questsPanel','minionsPanel','powersPanel'].forEach(p => $(p).classList.remove('active'));
+      overlayBg.classList.remove('active');
+    });
+
+    $('prestigeBtn').addEventListener('click', () => {
+      if (G.totalSouls < 100000) return;
+      if (confirm('Prestige for +'+(G.prestigeLevel+1)*50+'% permanent damage bonus?\n\nResets souls & upgrades, keeps gear & achievements.')) {
+        G.prestigeLevel++; G.prestigeMultiplier = 1 + G.prestigeLevel*0.5;
+        G.souls = 0; G.totalSouls = 0;
+        G.upgrades = { autoClicker:0, clickPower:0, critBoost:0, luckBoost:0, autoDamage:0 };
+        G.critChance = 5;
+        btn.textContent = '0'; totalSoulsEl.textContent = '0'; autoIndicator.textContent = '';
+        $('prestigeBtn').classList.remove('available');
+        for (let i=0;i<80;i++) setTimeout(() => createParticle(Math.random()*window.innerWidth, Math.random()*window.innerHeight), i*15);
+        [523,659,784,1047].forEach((f,i) => setTimeout(() => playSound(f,0.25,'sine'), i*120));
+        checkAchievements(); updateStats(); save();
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === '1') useSkill('nuke');
+      if (e.key === '2') useSkill('frenzy');
+      if (e.key === '3') useSkill('loot');
+      if (e.key === '4') useSkill('boss');
+      if (e.key === '5') useSkill('rift');
+      if (e.key === ' ') { e.preventDefault(); btn.click(); }
+      if (e.key === 'e' || e.key === 'E') cycleElement();
+    });
+
+    load();
+    checkOfflineProgress();
+    setTimeout(checkDailyReward, 500);
+    updateStats();
+    updateElementUI();
+    updateParagonUI();
+    updateWorldTierUI();
+    G.minions.forEach(id => {
+      const m = minionDefs.find(d => d.id === id);
+      if (m && !G.activeMinions.some(a => a.id === id)) spawnMinion(m);
+    });
+    setInterval(updateStats, 500);
+  </script>
+</body>
+</html>
